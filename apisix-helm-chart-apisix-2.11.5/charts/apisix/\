@@ -1,0 +1,285 @@
+global:
+  imagePullSecrets:
+    - name: aliyun-cr-secret
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  labels: {}
+service:
+  labelsOverride: {}
+  externalIPs: []
+  http:
+    enabled: true
+  stream:
+    enabled: false
+  annotations: {}
+image:
+  registry: xicheng-devops-registry.cn-hangzhou.cr.aliyuncs.com/bi
+  repository: apache/apisix
+  tag: 3.10.0-debian
+  pullPolicy: IfNotPresent
+initContainer:
+  enabled: false
+  image: xicheng-devops-registry.cn-hangzhou.cr.aliyuncs.com/bi/busybox
+  pullPolicy: IfNotPresent
+  command: ["/bin/sh", "-c", "ulimit -n 65535"]
+  securityContext:
+    privileged: false
+etcd:
+  enabled: false
+  replicaCount: 3
+  image:
+    registry: docker.io
+    repository: bitnami/etcd
+    tag: 3.5.4
+    pullPolicy: IfNotPresent
+  busybox:
+    image: xicheng-devops-registry.cn-hangzhou.cr.aliyuncs.com/bi/busybox
+    pullPolicy: IfNotPresent
+  auth:
+    rbac:
+      create: false
+    user:
+      create: false
+  persistence:
+    enabled: true
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  service:
+    type: ClusterIP
+    port: 2379
+    annotations: {}
+  podSecurityContext:
+    fsGroup: 1001
+  containerSecurityContext:
+    runAsUser: 1001
+    runAsNonRoot: true
+apisix:
+  config:
+    etcd:
+      host: []
+      prefix: "/apisix"
+      timeout: 30
+    nacos:
+      host:
+        - "http://nacos-cs.dev.svc.cluster.local:8848"
+      prefix: "/apisix"
+      namespace: "public"
+      timeout: 3000
+    admin:
+      allow:
+        ipList:
+          - 0.0.0.0/0
+      enable: true
+      port: 9180
+      credentials:
+        admin: admin
+        viewer: viewer
+    proxy:
+      http:
+        enable: true
+        port: 9080
+      https:
+        enable: false
+        port: 9443
+        ssl:
+          cert: ""
+          key: ""
+      stream:
+        enable: false
+        tcp: []
+        udp: []
+    router:
+      http: radixtree_uri
+      ssl: radixtree_sni
+    plugins:
+      enabled:
+        - api-breaker
+        - authz-keycloak
+        - basic-auth
+        - batch-requests
+        - consumer-restriction
+        - cors
+        - echo
+        - fault-injection
+        - grpc-transcode
+        - hmac-auth
+        - http-logger
+        - ip-restriction
+        - jwt-auth
+        - kafka-logger
+        - key-auth
+        - limit-conn
+        - limit-count
+        - limit-req
+        - node-status
+        - openid-connect
+        - prometheus
+        - proxy-cache
+        - proxy-mirror
+        - proxy-rewrite
+        - redirect
+        - referer-restriction
+        - request-id
+        - request-validation
+        - response-rewrite
+        - serverless-post-function
+        - serverless-pre-function
+        - sls-logger
+        - syslog
+        - tcp-logger
+        - udp-logger
+        - uri-blocker
+        - wolf-rbac
+        - zipkin
+        - traffic-split
+      config: {}
+    pluginAttrs: {}
+    ssl:
+      enable: true
+      listen_port: 9443
+  prometheus:
+    enabled: false
+  ssl:
+    enabled: false
+  runtime:
+    enabled: false
+    code: ""
+  customLuaSharedDicts: {}
+  extraLuaModule: {}
+  extraConfig: {}
+  extraVolumes: []
+  extraVolumeMounts: []
+  extraEnv: []
+  extraEnvFrom: []
+  hostNetwork: false
+  dnsPolicy: ClusterFirst
+  dnsConfig: {}
+  replicaCount: 1
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  podSecurityContext: {}
+  containerSecurityContext: {}
+  livenessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    successThreshold: 1
+    failureThreshold: 3
+    httpGet:
+      path: /apisix/admin/health/check
+      port: 9180
+      scheme: HTTP
+  readinessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    successThreshold: 1
+    failureThreshold: 3
+    httpGet:
+      path: /apisix/admin/health/check
+      port: 9180
+      scheme: HTTP
+  lifecycle: {}
+  priorityClassName: ""
+  terminationGracePeriodSeconds: 30
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+gateway:
+  type: NodePort
+  annotations: {}
+  labels: {}
+  http:
+    enabled: true
+    port: 9080
+    nodePort: ""
+    hostPort: ""
+  https:
+    enabled: false
+    port: 9443
+    nodePort: ""
+    hostPort: ""
+  stream:
+    tcp: []
+    udp: []
+  externalTrafficPolicy: Cluster
+  loadBalancerIP: ""
+  loadBalancerSourceRanges: []
+  sessionAffinity: None
+  sessionAffinityConfig: {}
+admin:
+  type: ClusterIP
+  annotations: {}
+  labels: {}
+  port: 9180
+  nodePort: ""
+  hostPort: ""
+  externalTrafficPolicy: Cluster
+  loadBalancerIP: ""
+  loadBalancerSourceRanges: []
+  sessionAffinity: None
+  sessionAffinityConfig: {}
+prometheus:
+  enabled: false
+  service:
+    type: ClusterIP
+    port: 9091
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9091"
+  monitor:
+    enabled: false
+    namespace: monitoring
+    serviceMonitor:
+      enabled: false
+      interval: 15s
+      scrapeTimeout: 10s
+      labels: {}
+    prometheusRule:
+      enabled: false
+      labels: {}
+      rules: []
+metrics:
+  serviceMonitor:
+    enabled: false
+extraContainers: []
+extraInitContainers:
+  - command: ["/bin/sh", "-c", "sysctl -w net.core.somaxconn=65535"]
+    image: xicheng-devops-registry.cn-hangzhou.cr.aliyuncs.com/bi/busybox
+    name: init-sysctl
+    securityContext:
+      privileged: true
+log:
+  level: warn
+  accessLog:
+    enabled: true
+    path: /dev/stdout
+    format: "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\" $request_time $upstream_addr $upstream_status $upstream_response_time"
+  errorLog:
+    enabled: true
+    path: /dev/stderr
+    level: warn
+deploymentMode: traditional
