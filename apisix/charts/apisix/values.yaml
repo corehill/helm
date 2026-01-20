@@ -394,6 +394,8 @@ apisix:
       # -- The client IP CIDR allowed to access Apache APISIX Admin API service.
       ipList:
         - 10.0.0.0/8
+        - 127.0.0.0/8
+        - 192.168.0.0/16
     # -- Using ingress access Apache APISIX admin service
     ingress:
       enabled: false
@@ -463,10 +465,19 @@ apisix:
 
   discovery:
     # -- Enable or disable Apache APISIX integration service discovery
-    enabled: false
+    enabled: true
     # -- Registry is the same to the one in APISIX [config-default.yaml](https://github.com/apache/apisix/blob/master/conf/config-default.yaml#L281),
     # and refer to such file for more setting details. also refer to [this documentation for integration service discovery](https://apisix.apache.org/docs/apisix/discovery)
-    registry: {}
+    registry: 
+      nacos:
+        host:
+          - "http://apisixdev:Apisix@2026!Nacos@nacos-cs.dev.svc.cluster.local:8848"
+        prefix: "/v2/"
+        weight: 100
+        timeout:
+          connect: 2000
+          send: 2000
+          read: 5000
       # Integration service discovery registry. E.g eureka\dns\nacos\consul_kv
       # reference:
       # https://apisix.apache.org/docs/apisix/discovery/#configuration-for-eureka
